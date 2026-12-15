@@ -17,6 +17,14 @@ Run on the new machine after the bootstrap + manual steps. Each item is independ
 - `rofi -show drun` — opens with the squared-batman theme.
 - `betterlockscreen -l` — locks the screen; password unlocks; cache populated.
 
+## Hyprland session (machines with `hyprland = true`)
+
+- SDDM offers a Hyprland session next to i3; after login `hyprctl version` matches `Hyprland --version`.
+- `hyprctl plugin list` — shows hy3. If a notification says the plugin is not loaded, run `~/.config/hypr/scripts/build-hy3.sh` and log in again.
+- `Super+Return` opens wezterm; `Super+W` / `Super+S` / `Super+E` switch the focused container between tabs, stack and split.
+- `pgrep waybar` — returns a PID; the bar sits at the bottom of every monitor.
+- `Ctrl+Super+L` — locks with hyprlock and shows the lock image.
+
 ## Editor + shell
 
 - `code` — opens with BatmanDark theme. A custom binding from `keybindings.json` works.

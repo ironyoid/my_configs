@@ -1,0 +1,81 @@
+// Waybar for the Hyprland session: same layout as the polybar bar used under i3
+// (~/.config/polybar/config.ini), which is X11-only.
+//
+//   left:  workspaces | focused window title
+//   right: keyboard layout | cpu | wifi | VPN INT | VPN EXT | clock
+//
+// Icons are Font Awesome glyphs from "JetBrainsMono Nerd Font", yellow #e6dc44 like in polybar.
+// The grey "|" separators are part of each module's format.
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 25,
+    "margin": "0 5 5 5",
+    "spacing": 0,
+
+    "modules-left": ["custom/desktop", "hyprland/workspaces", "hyprland/window"],
+    "modules-right": ["hyprland/language", "cpu", "network", "custom/vpn-int", "custom/vpn-ext", "clock"],
+
+    "custom/desktop": {
+        "format": "",
+        "tooltip": false
+    },
+
+    // Like polybar's i3 module: only the focused workspace and the ones visible on the
+    // other monitor are shown.
+    "hyprland/workspaces": {
+        "format": "{name}",
+        "all-outputs": true,
+        "active-only": true,
+        "sort-by": "number"
+    },
+
+    "hyprland/window": {
+        "format": "<span color='#6f6f6f'>|</span> {title}",
+        "max-length": 63,
+        "separate-outputs": false
+    },
+
+    "hyprland/language": {
+        "format": "<span color='#e6dc44'> {short}</span>"
+    },
+
+    "cpu": {
+        "interval": 2,
+        "format": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'></span> {usage:2}%"
+    },
+
+    "network": {
+        "interface": "wl*",
+        "interval": 5,
+        "format-wifi": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> {essid}</span>",
+        "format-ethernet": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> {ifname}</span>",
+        "format-linked": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> {ifname}</span> <span color='#707880'>disconnected</span>",
+        "format-disconnected": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'></span> <span color='#707880'>disconnected</span>",
+        "tooltip-format-wifi": "{ifname}: {ipaddr}/{cidr}  {signalStrength}%",
+        "on-click": "nm-connection-editor"
+    },
+
+    // Same status script the polybar modules use.
+    "custom/vpn-int": {
+        "exec": "$HOME/.config/polybar/vpn_status.sh --status-only $HOME/vpn/napichugin-internal.ovpn",
+        "interval": 5,
+        "format": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> INT</span> {}",
+        "tooltip": false
+    },
+
+    "custom/vpn-ext": {
+        "exec": "$HOME/.config/polybar/vpn_status.sh --status-only $HOME/vpn/vless-config.json",
+        "interval": 5,
+        "format": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> EXT</span> {}",
+        "tooltip": false
+    },
+
+    // Click toggles the date, like polybar's date-alt.
+    "clock": {
+        "interval": 1,
+        "format": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> {:%H:%M:%S}</span>",
+        "format-alt": "<span color='#6f6f6f'>|</span> <span color='#e6dc44'> {:%Y-%m-%d %H:%M:%S}</span>",
+        "tooltip": false
+    }
+}

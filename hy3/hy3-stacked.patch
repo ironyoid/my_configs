@@ -1,0 +1,580 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 83b0bbdb494dcdd07197679d2bc2d573849b9ac2..6007fb3a34877b9c2e6663e74fd499674e0b5b6c 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.19)
+ project(Hy3 VERSION "0.1")
+ set(CMAKE_CXX_STANDARD 23)
+ add_compile_definitions(WLR_USE_UNSTABLE)
+-add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-unused-value -Wno-missing-field-initializers -Wno-narrowing -Wno-pointer-arith)
++add_compile_options(-fno-gnu-unique -Wall -Wextra -Wno-unused-parameter -Wno-unused-value -Wno-missing-field-initializers -Wno-narrowing -Wno-pointer-arith)
+ 
+ # nix workaround
+ if(CMAKE_EXPORT_COMPILE_COMMANDS)
+@@ -10,6 +10,8 @@ if(CMAKE_EXPORT_COMPILE_COMMANDS)
+       ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
+ endif()
+ 
++add_link_options(-Wl,-z,nodelete)
++
+ find_package(PkgConfig REQUIRED)
+ pkg_check_modules(DEPS REQUIRED hyprland pixman-1 libdrm pango pangocairo libinput wayland-client xkbcommon)
+ 
+diff --git a/src/Hy3Layout.cpp b/src/Hy3Layout.cpp
+index c4df9acbc784f3c549a87a554b4d4d4c2ff3906a..26d38f450d37a881014a77794cd2373194570744 100644
+--- a/src/Hy3Layout.cpp
++++ b/src/Hy3Layout.cpp
+@@ -193,7 +193,11 @@ void Hy3Layout::newTarget(SP<Layout::ITarget> target) {
+ 	this->insertNode(std::move(node));
+ }
+ 
+-void Hy3Layout::insertNode(UP<Hy3Node> node_up, std::optional<Vector2D> focalPoint) {
++void Hy3Layout::insertNode(
++    UP<Hy3Node> node_up,
++    std::optional<Vector2D> focalPoint,
++    std::optional<bool> edgeFront
++) {
+ 	if (node_up->parent != nullptr) {
+ 		hy3_log(
+ 		    ERR,
+@@ -224,7 +228,16 @@ void Hy3Layout::insertNode(UP<Hy3Node> node_up, std::optional<Vector2D> focalPoi
+ 
+ 	auto* rootNode = this->getWorkspaceRootGroup(ws.get());
+ 
+-	if (rootNode != nullptr) {
++	if (rootNode != nullptr && edgeFront) {
++		if (rootNode->is_target()) {
++			rootNode->wrap(Hy3GroupLayout::SplitH, GroupEphemeralityOption::Standard);
++			rootNode = rootNode->parent.get();
++		}
++
++		auto& children = rootNode->as_group().children;
++		opening_into = rootNode;
++		opening_after = *edgeFront || children.empty() ? nullptr : children.back().get();
++	} else if (rootNode != nullptr) {
+ 		if (focalPoint) {
+ 			auto window_at_point =
+ 					Desktop::viewState()->hitTest().windowAt(*focalPoint, RESERVED_EXTENTS | INPUT_EXTENTS);
+@@ -289,7 +302,7 @@ void Hy3Layout::insertNode(UP<Hy3Node> node_up, std::optional<Vector2D> focalPoi
+ 		this->updateAutotileWorkspaces();
+ 
+ 		auto& target_group = opening_into->as_group();
+-		if (*at_enable && opening_after != nullptr && target_group.children.size() > 1
++		if (*at_enable && !edgeFront && opening_after != nullptr && target_group.children.size() > 1
+ 		    && target_group.isSplit()
+ 		    && this->shouldAutotileWorkspace(ws.get()))
+ 		{
+@@ -425,7 +438,31 @@ void Hy3Layout::updateGroupBorderColors() {
+ 
+ void Hy3Layout::recalculate(Layout::eRecalculateReason) { this->recalcGeometry(); }
+ 
++static void collectExpiredTargets(Hy3Node* node, std::vector<Hy3Node*>& out) {
++	if (!node) return;
++	if (node->is_target()) {
++		if (!node->valid()) out.push_back(node);
++		return;
++	}
++	for (auto& child: node->as_group().children) collectExpiredTargets(child.get(), out);
++}
++
++void Hy3Layout::pruneExpiredTargets() {
++	if (!this->root) return;
++	std::vector<Hy3Node*> expired;
++	collectExpiredTargets(this->root.get(), expired);
++
++	for (auto* node: expired) {
++		auto* parent = node->parent.get();
++		if (!parent) continue;
++		hy3_log(ERR, "pruning node {:x} with an expired target", (uintptr_t) node);
++		parent->extractAndMerge(*node, nullptr, CollapsePolicy::InvalidOnly);
++	}
++}
++
+ void Hy3Layout::recalcGeometry(bool no_animation) {
++	this->pruneExpiredTargets();
++
+ 	auto algo = m_parent.lock();
+ 	if (!algo) return;
+ 	auto space = algo->space();
+@@ -563,6 +600,7 @@ Config::ErrorResult Hy3Layout::layoutMsg(const std::string_view& sv) {
+ 				break;
+ 			case Hy3GroupLayout::Root: break;
+ 			case Hy3GroupLayout::Tabbed: break;
++			case Hy3GroupLayout::Stacked: break;
+ 			}
+ 		}
+ 	}
+@@ -840,54 +878,40 @@ Hy3Node* Hy3Layout::focusMonitor(ShiftDirection direction) {
+ 													.run();
+ 
+ 	if (next_monitor) {
+-		bool found = false;
+ 		Desktop::focusState()->rawMonitorFocus(next_monitor);
+ 		auto next_workspace = next_monitor->m_activeWorkspace;
+ 
+ 		if (next_workspace) {
+ 			auto target_window = next_workspace->getLastFocusedWindow();
+-			if (target_window) {
+-				found = true;
+-
+-				if (auto* hy3 = hy3InstanceForWorkspace(next_workspace)) {
+-					auto found_node = hy3->getNodeFromWindow(target_window.get());
+-					if (found_node) {
+-						found_node->focus(true, Desktop::FOCUS_REASON_KEYBIND);
+-						return found_node;
+-					}
+-				} else {
++			if (target_window && target_window->m_workspace != next_workspace) target_window = nullptr;
++
++			if (auto* hy3 = hy3InstanceForWorkspace(next_workspace)) {
++				auto* found_node = target_window ? hy3->getNodeFromWindow(target_window.get()) : nullptr;
++
++				if (found_node == nullptr && target_window && target_window->isFloating()) {
+ 					Desktop::focusState()->fullWindowFocus(target_window, Desktop::FOCUS_REASON_KEYBIND);
++					Hy3Layout::warpCursorWithFocus(target_window->middle());
+ 					return nullptr;
+ 				}
++
++				if (found_node == nullptr) found_node = hy3->getWorkspaceFocusedNode(next_workspace.get());
++
++				if (found_node) {
++					found_node->focus(true, Desktop::FOCUS_REASON_KEYBIND);
++					return found_node;
++				}
++			} else if (target_window) {
++				Desktop::focusState()->fullWindowFocus(target_window, Desktop::FOCUS_REASON_KEYBIND);
++				return nullptr;
+ 			}
+ 		}
+ 
+-		if (!found) {
+-			Hy3Layout::warpCursorWithFocus(next_monitor->m_position + next_monitor->m_size / 2);
+-		}
++		Desktop::focusState()->resetWindowFocus();
++		Hy3Layout::warpCursorWithFocus(next_monitor->m_position + next_monitor->m_size / 2);
+ 	}
+ 	return nullptr;
+ }
+ 
+-bool Hy3Layout::shiftMonitor(Hy3Node& node, ShiftDirection direction, bool follow) {
+-	auto next_monitor = State::monitorState()
+-													->query()
+-													.relativeTo(this->monitor().lock())
+-													.inDirection(shiftToMathDirection(direction))
+-													.run();
+-
+-
+-	if (next_monitor) {
+-		Desktop::focusState()->rawMonitorFocus(next_monitor);
+-		auto next_workspace = next_monitor->m_activeWorkspace;
+-		if (next_workspace) {
+-			moveNodeToWorkspace(node.layout()->workspace().get(), next_workspace->addressableName(), follow, false);
+-			return true;
+-		}
+-	}
+-	return false;
+-}
+-
+ void Hy3Layout::toggleFocusLayer(const Workspace::CHLWorkspace* workspace, bool warp) {
+ 	auto current_window = Desktop::focusState()->window();
+ 	if (!current_window) return;
+@@ -934,6 +958,49 @@ static void updateTreeTabBars(Hy3Node& node) {
+ 	}
+ }
+ 
++bool Hy3Layout::shiftMonitor(Hy3Node& node, ShiftDirection direction) {
++	auto next_monitor = State::monitorState()
++	                        ->query()
++	                        .relativeTo(this->monitor().lock())
++	                        .inDirection(shiftToMathDirection(direction))
++	                        .run();
++
++	if (!next_monitor) return false;
++
++	auto next_workspace = next_monitor->m_activeWorkspace;
++	if (!next_workspace) return false;
++
++	auto* dest = hy3InstanceForWorkspace(next_workspace);
++	if (dest == nullptr || dest == this || node.parent == nullptr) return false;
++
++	auto node_up = node.parent->extractAndMerge(node, nullptr);
++	if (!node_up) return false;
++
++	g_suppressInsert = true;
++
++	for (auto& window: node.windows()) {
++		window.layoutTarget()->assignToSpace(next_workspace->space());
++	}
++
++	g_suppressInsert = false;
++
++	auto forward = direction == ShiftDirection::Right || direction == ShiftDirection::Down;
++	dest->insertNode(std::move(node_up), std::nullopt, forward);
++
++	Desktop::Rule::ruleEngine()->updateAllRules();
++
++	updateTreeTabBars(node);
++	node.updateTabBarRecursive();
++	this->recalcGeometry();
++	dest->recalcGeometry();
++
++	static const auto no_warps = CConfigValue<Config::INTEGER>("cursor:no_warps");
++	Desktop::focusState()->rawMonitorFocus(next_monitor);
++	node.focus(!*no_warps, Desktop::FOCUS_REASON_KEYBIND);
++
++	return true;
++}
++
+ 
+ void Hy3Layout::moveNodeToWorkspace(
+     Workspace::CHLWorkspace* origin,
+@@ -1021,6 +1088,12 @@ void Hy3Layout::moveNodeToWorkspace(
+ 		updateTreeTabBars(*node);
+ 		node->updateTabBarRecursive();
+ 		this->recalcGeometry();
++
++		if (!follow) {
++			auto* remaining = this->getWorkspaceFocusedNode(origin);
++			if (remaining != nullptr) remaining->focus(false, Desktop::FOCUS_REASON_KEYBIND);
++			else Desktop::focusState()->resetWindowFocus();
++		}
+ 	}
+ 
+ 	if (follow) {
+@@ -1099,7 +1172,7 @@ Hy3Node* findTabBarAt(Hy3Node& node, Vector2D pos, Hy3Node** focused_node) {
+ 	auto workspace_rule = Config::workspaceRuleMgr()->getWorkspaceRuleFor(node.layout()->workspace());
+ 	auto gaps_in = workspace_rule.and_then([](auto r) { return r.m_gapsIn; }).value_or(*sc<Config::CCssGapData*>(p_gaps_in.ptr()));
+ 
+-	auto inset = *tab_bar_height + *tab_bar_padding + gaps_in.m_top;
++	auto row = *tab_bar_height + *tab_bar_padding;
+ 
+ 	if (node.is_group()) {
+ 		if (node.hidden) return nullptr;
+@@ -1111,19 +1184,23 @@ Hy3Node* findTabBarAt(Hy3Node& node, Vector2D pos, Hy3Node** focused_node) {
+ 		auto& group = node.as_group();
+ 
+ 		if (group.isTab() && group.tab_bar) {
++			auto stacked = group.isStacked();
++			auto inset = (stacked ? (int) group.children.size() * row : row) + gaps_in.m_top;
++
+ 			if (pos.y < node.visualBox.y + inset) {
+ 				auto& children = group.children;
+ 				auto& tab_bar = *group.tab_bar.get();
+ 
+ 				auto size = tab_bar.size->value();
+-				auto x = pos.x - tab_bar.pos->value().x;
++				auto span = stacked ? size.y + *tab_bar_padding : size.x;
++				auto x = stacked ? pos.y - tab_bar.pos->value().y : pos.x - tab_bar.pos->value().x;
+ 				auto child_iter = children.begin();
+ 
+ 				for (auto& tab: tab_bar.bar.entries) {
+ 					if (child_iter == children.end()) break;
+ 
+-					if (x > tab.offset->value() * size.x
+-					    && x < (tab.offset->value() + tab.width->value()) * size.x)
++					if (x > tab.offset->value() * span
++					    && x < (tab.offset->value() + tab.width->value()) * span)
+ 					{
+ 						*focused_node = child_iter->get();
+ 						return &node;
+@@ -1464,8 +1541,8 @@ Hy3Node* Hy3Layout::getNodeFromWindow(const CWindow* window) {
+ 
+ static Hy3Node* findNodeFromTargetRecursive(Hy3Node* node, SP<Layout::ITarget> target) {
+ 	if (!node) return nullptr;
+-	if (node->is_target() && node->as_target() == target) {
+-		return node;
++	if (node->is_target()) {
++		return node->as<Hy3TargetNode>().target.lock() == target ? node : nullptr;
+ 	}
+ 	if (node->is_group()) {
+ 		for (auto& child: node->as_group().children) {
+@@ -1490,8 +1567,8 @@ bool shiftIsVertical(ShiftDirection direction) {
+ 
+ bool shiftMatchesLayout(Hy3GroupLayout layout, ShiftDirection direction) {
+ 	if (layout == Hy3GroupLayout::Root) return false;
+-	return (layout == Hy3GroupLayout::SplitV && shiftIsVertical(direction))
+-	    || (layout != Hy3GroupLayout::SplitV && !shiftIsVertical(direction));
++	bool vertical = layout == Hy3GroupLayout::SplitV || layout == Hy3GroupLayout::Stacked;
++	return vertical == shiftIsVertical(direction);
+ }
+ 
+ Hy3Node* Hy3Layout::shiftOrGetFocus(
+@@ -1507,6 +1584,8 @@ Hy3Node* Hy3Layout::shiftOrGetFocus(
+ 	auto* break_parent = break_origin->parent.get();
+ 
+ 	auto has_broken_once = false;
++	auto at_edge = true;
++	Hy3Node* wrap_group = nullptr;
+ 
+ 	// break parents until we hit a container oriented the same way as the shift
+ 	// direction
+@@ -1515,6 +1594,12 @@ Hy3Node* Hy3Layout::shiftOrGetFocus(
+ 
+ 		auto& group = break_parent->as_group(); // must be a group in order to be a parent
+ 
++		if (!break_parent->is_root() && group.children.size() > 1
++		    && !(shiftMatchesLayout(group.layout, direction) && (!visible || !group.isTab())))
++		{
++			at_edge = false;
++		}
++
+ 		if (shiftMatchesLayout(group.layout, direction)
+ 		    && (!visible || !group.isTab()))
+ 		{
+@@ -1531,10 +1616,31 @@ Hy3Node* Hy3Layout::shiftOrGetFocus(
+ 			        || (shiftIsForward(direction) && group.children.back().get() == break_origin)
+ 			    ))
+ 				break;
++
++			if (wrap_group == nullptr && group.children.size() > 1) wrap_group = break_parent;
+ 		}
+ 
+ 		if (break_parent->is_root()) {
+-			if (!shift) return focusMonitor(direction);
++			if (!shift) {
++				auto next_monitor = State::monitorState()
++				                        ->query()
++				                        .relativeTo(this->monitor().lock())
++				                        .inDirection(shiftToMathDirection(direction))
++				                        .run();
++
++				if (next_monitor || wrap_group == nullptr) return focusMonitor(direction);
++
++				auto& wrap_children = wrap_group->as_group().children;
++				auto* wrapped =
++				    shiftIsForward(direction) ? wrap_children.front().get() : wrap_children.back().get();
++				return &wrapped->getFocusedNode();
++			}
++
++			if (at_edge && !Fullscreen::controller()->hasFullscreen(this->workspace())
++			    && this->shiftMonitor(*shift_actor, direction))
++			{
++				return nullptr;
++			}
+ 
+ 			auto new_layout =
+ 			    shiftIsVertical(direction) ? Hy3GroupLayout::SplitV : Hy3GroupLayout::SplitH;
+diff --git a/src/Hy3Layout.hpp b/src/Hy3Layout.hpp
+index a25a5ae4bf0893d0531847d6d0a5dd630c14abf6..6b2efec0e97dab3c5d70aeae1faf7a8acbc15678 100644
+--- a/src/Hy3Layout.hpp
++++ b/src/Hy3Layout.hpp
+@@ -110,6 +110,7 @@ public:
+ 	void resizeTarget(const Vector2D& delta, SP<Layout::ITarget> target, Layout::eRectCorner corner = Layout::CORNER_NONE) override;
+ 	void recalculate(Layout::eRecalculateReason reason) override;
+ 	void recalcGeometry(bool no_animation = false);
++	void pruneExpiredTargets();
+ 	void swapTargets(SP<Layout::ITarget> a, SP<Layout::ITarget> b) override;
+ 	void moveTargetInDirection(SP<Layout::ITarget> t, Math::eDirection dir, bool silent) override;
+ 	Config::ErrorResult layoutMsg(const std::string_view& sv) override;
+@@ -117,7 +118,11 @@ public:
+ 	SP<Layout::ITarget> getNextCandidate(SP<Layout::ITarget> old) override;
+ 
+ 	// Hy3-specific public methods
+-	void insertNode(UP<Hy3Node> node, std::optional<Vector2D> focalPoint = std::nullopt);
++	void insertNode(
++	    UP<Hy3Node> node,
++	    std::optional<Vector2D> focalPoint = std::nullopt,
++	    std::optional<bool> edgeFront = std::nullopt
++	);
+ 	void onWindowFocusChange(PHLWINDOW window);
+ 	void updateGroupBorderColors();
+ 
+@@ -144,7 +149,7 @@ public:
+ 	void shiftWindow(const Workspace::CHLWorkspace* workspace, ShiftDirection, bool once, bool visible);
+ 	void shiftFocus(const Workspace::CHLWorkspace* workspace, ShiftDirection, bool visible, bool warp);
+ 	void toggleFocusLayer(const Workspace::CHLWorkspace* workspace, bool warp);
+-	bool shiftMonitor(Hy3Node&, ShiftDirection, bool follow);
++	bool shiftMonitor(Hy3Node&, ShiftDirection);
+ 	Hy3Node* focusMonitor(ShiftDirection);
+ 
+ 	void warpCursor();
+diff --git a/src/Hy3Node.cpp b/src/Hy3Node.cpp
+index f86c7678fbd4d84f6581692f52ab29b40a4a184d..6bb9c2d8a98de8fdb8f2e7ae391ff0ad911744c9 100644
+--- a/src/Hy3Node.cpp
++++ b/src/Hy3Node.cpp
+@@ -406,6 +406,7 @@ void Hy3Node::recalcSizePosRecursive(CBox offsets, bool no_animation) {
+ 		constraint = tsize.y - (child_count > 1 ? (child_count - 1) * inter_gap : 0);
+ 		break;
+ 	case Hy3GroupLayout::Tabbed:
++	case Hy3GroupLayout::Stacked:
+ 	case Hy3GroupLayout::Root: break;
+ 	}
+ 
+@@ -465,8 +466,10 @@ void Hy3Node::recalcSizePosRecursive(CBox offsets, bool no_animation) {
+ 			child->recalcSizePosRecursive(child_offsets, no_animation);
+ 			break;
+ 		}
+-		case Hy3GroupLayout::Tabbed: {
+-			double tab_offset = (double)*tab_bar_height + (double)*tab_bar_padding;
++		case Hy3GroupLayout::Tabbed:
++		case Hy3GroupLayout::Stacked: {
++			double tab_rows = group.isStacked() ? (double) child_count : 1.0;
++			double tab_offset = tab_rows * ((double)*tab_bar_height + (double)*tab_bar_padding);
+ 
+ 			child->visualBox = CBox(tpos.x, tpos.y + tab_offset, tsize.x, tsize.y - tab_offset);
+ 			child->hidden = this->hidden || expand_focused || group.focused_child != child.get();
+@@ -558,6 +561,7 @@ std::string Hy3Node::getTitle() {
+ 		case Hy3GroupLayout::SplitH: title = "[H] "; break;
+ 		case Hy3GroupLayout::SplitV: title = "[V] "; break;
+ 		case Hy3GroupLayout::Tabbed: title = "[T] "; break;
++		case Hy3GroupLayout::Stacked: title = "[S] "; break;
+ 		}
+ 
+ 		if (group.focused_child == nullptr) {
+@@ -617,7 +621,7 @@ std::generator<Hy3Node&> Hy3Node::ancestors() {
+ 
+ std::generator<CWindow&> Hy3Node::windows(bool visibleOnly) {
+ 	if (this->is_target()) {
+-		co_yield *this->as_window();
++		if (this->valid()) co_yield *this->as_window();
+ 	} else {
+ 		auto& group = this->as_group();
+ 		if (visibleOnly
+@@ -661,6 +665,7 @@ std::string Hy3Node::debugNode() {
+ 		case Hy3GroupLayout::SplitH: buf << "splith"; break;
+ 		case Hy3GroupLayout::SplitV: buf << "splitv"; break;
+ 		case Hy3GroupLayout::Tabbed: buf << "tabs"; break;
++		case Hy3GroupLayout::Stacked: buf << "stacked"; break;
+ 		}
+ 
+ 		buf << "] size ratio: ";
+diff --git a/src/Hy3Node.hpp b/src/Hy3Node.hpp
+index 7c2b8bfcb945fb64847ab1a2cb69b1aa7539468a..d9992188d96d9df803b50a8dc621126891789785 100644
+--- a/src/Hy3Node.hpp
++++ b/src/Hy3Node.hpp
+@@ -20,6 +20,7 @@ enum class Hy3GroupLayout {
+ 	SplitH,
+ 	SplitV,
+ 	Tabbed,
++	Stacked,
+ };
+ 
+ enum class Hy3NodeType {
+@@ -143,7 +144,8 @@ struct Hy3GroupNode : Hy3Node {
+ 	~Hy3GroupNode() override = default;
+ 
+ 	bool isSplit() const { return layout == Hy3GroupLayout::SplitH || layout == Hy3GroupLayout::SplitV; }
+-	bool isTab() const { return layout == Hy3GroupLayout::Tabbed; }
++	bool isTab() const { return layout == Hy3GroupLayout::Tabbed || layout == Hy3GroupLayout::Stacked; }
++	bool isStacked() const { return layout == Hy3GroupLayout::Stacked; }
+ 
+ 	bool hasChild(Hy3Node& child);
+ 	void collapseExpansions();
+diff --git a/src/TabGroup.cpp b/src/TabGroup.cpp
+index b48480ceb079a0735a6e590bc886947d21e1c224..8af247166ec6c10a4cace538b2d09aca088b5722 100644
+--- a/src/TabGroup.cpp
++++ b/src/TabGroup.cpp
+@@ -628,9 +628,19 @@ Hy3TabGroup::Hy3TabGroup(Hy3Node& node) {
+ 
+ void Hy3TabGroup::updateWithGroup(Hy3Node& node, bool warp) {
+ 	static const auto bar_height = CConfigValue<Config::INTEGER>("plugin:hy3:tabs:height");
++	static const auto bar_padding = CConfigValue<Config::INTEGER>("plugin:hy3:tabs:padding");
++
++	auto& group = node.as_group();
++	auto vertical = group.isStacked();
++	auto rows = vertical ? std::max<size_t>(group.children.size(), 1) : 1;
++
++	if (this->bar.vertical != vertical) {
++		this->bar.vertical = vertical;
++		this->bar.dirty = true;
++	}
+ 
+ 	auto tpos = node.visualBox.pos();
+-	auto tsize = Vector2D(node.visualBox.w, *bar_height);
++	auto tsize = Vector2D(node.visualBox.w, rows * (*bar_height + *bar_padding) - *bar_padding);
+ 
+ 	this->hidden = node.hidden;
+ 	if (this->pos->goal() != tpos) {
+@@ -860,6 +870,16 @@ void Hy3TabGroup::renderTabBar(Render::CRenderContext& ctx) {
+ 		    entry_width * scale,
+ 		    scaledBox.h,
+ 		};
++
++		if (this->bar.vertical) {
++			auto span = box.h + *padding;
++			entry_pos = {
++			    (box.x + (*padding * 0.5)) * scale,
++			    (box.y + (entry.offset->value() * span)) * scale,
++			};
++			entry_size = {(box.w - *padding) * scale, ((entry.width->value() * span) - *padding) * scale};
++		}
++
+ 		if (entry_size.x < 0 || entry_size.y < 0 || fade_opacity == 0.0) return;
+ 
+ 		CBox box = {
+@@ -948,6 +968,7 @@ void findOverlappingWindows(Hy3Node& node, float height, std::vector<PHLWINDOWRE
+ 			}
+ 			break;
+ 		case Hy3GroupLayout::Tabbed:
++		case Hy3GroupLayout::Stacked:
+ 			// assume the height of that node's tab bar already pushes it out of range
+ 			break;
+ 		}
+diff --git a/src/TabGroup.hpp b/src/TabGroup.hpp
+index cfc8dbdb9548a355a949017ebbcb614d803f40ed..dea3227762e29cad7b2242e3c288fefb4c773efe 100644
+--- a/src/TabGroup.hpp
++++ b/src/TabGroup.hpp
+@@ -97,6 +97,7 @@ public:
+ 	bool destroy = false;
+ 	bool dirty = true;
+ 	bool damaged = true;
++	bool vertical = false;
+ 	PHLANIMVAR<float> fade_opacity;
+ 	PHLANIMVAR<float> locked;
+ 	// The monitor this bar resides on
+diff --git a/src/dispatchers.cpp b/src/dispatchers.cpp
+index 74e9a958689dacad8111312772789bfc1383888f..074fc9c041245d6477581b3be2016b044cb26e1b 100644
+--- a/src/dispatchers.cpp
++++ b/src/dispatchers.cpp
+@@ -89,6 +89,7 @@ static std::optional<SMakeGroupAction> parseMakeGroupArg(std::string_view arg) {
+ 	if (arg == "h") return SMakeGroupAction { .layout = Hy3GroupLayout::SplitH };
+ 	if (arg == "v") return SMakeGroupAction { .layout = Hy3GroupLayout::SplitV };
+ 	if (arg == "tab") return SMakeGroupAction { .layout = Hy3GroupLayout::Tabbed };
++	if (arg == "stacked") return SMakeGroupAction { .layout = Hy3GroupLayout::Stacked };
+ 	if (arg == "opposite") return SMakeGroupAction { .opposite = true };
+ 	return {};
+ }
+@@ -97,7 +98,7 @@ static SMakeGroupAction luaMakeGroupActionArg(lua_State* L, int idx, const char*
+ 	auto value = luaStringArg(L, idx, fn, "layout");
+ 	auto action = parseMakeGroupArg(value);
+ 	if (!action)
+-		luaL_error(L, "%s: invalid layout '%s' (expected h/v/tab/opposite)", fn, value.c_str());
++		luaL_error(L, "%s: invalid layout '%s' (expected h/v/tab/stacked/opposite)", fn, value.c_str());
+ 	return *action;
+ }
+ 
+@@ -198,6 +199,7 @@ enum class ChangeGroupAction {
+ 	SplitH,
+ 	SplitV,
+ 	Tabbed,
++	Stacked,
+ 	Untab,
+ 	ToggleTab,
+ 	Opposite,
+@@ -207,6 +209,7 @@ static std::optional<ChangeGroupAction> parseChangeGroupArg(std::string_view arg
+ 	if (arg == "h") return ChangeGroupAction::SplitH;
+ 	if (arg == "v") return ChangeGroupAction::SplitV;
+ 	if (arg == "tab") return ChangeGroupAction::Tabbed;
++	if (arg == "stacked") return ChangeGroupAction::Stacked;
+ 	if (arg == "untab") return ChangeGroupAction::Untab;
+ 	if (arg == "toggletab") return ChangeGroupAction::ToggleTab;
+ 	if (arg == "opposite") return ChangeGroupAction::Opposite;
+@@ -217,7 +220,7 @@ static ChangeGroupAction luaChangeGroupActionArg(lua_State* L, int idx, const ch
+ 	auto value = luaStringArg(L, idx, fn, "layout");
+ 	auto action = parseChangeGroupArg(value);
+ 	if (!action)
+-		luaL_error(L, "%s: invalid layout '%s' (expected h/v/tab/untab/toggletab/opposite)", fn, value.c_str());
++		luaL_error(L, "%s: invalid layout '%s' (expected h/v/tab/stacked/untab/toggletab/opposite)", fn, value.c_str());
+ 	return *action;
+ }
+ 
+@@ -236,6 +239,9 @@ static SDispatchResult changeGroup(ChangeGroupAction action) {
+ 	case ChangeGroupAction::Tabbed:
+ 		hy3->changeGroupOnWorkspace(ws.get(), Hy3GroupLayout::Tabbed);
+ 		break;
++	case ChangeGroupAction::Stacked:
++		hy3->changeGroupOnWorkspace(ws.get(), Hy3GroupLayout::Stacked);
++		break;
+ 	case ChangeGroupAction::Untab:
+ 		hy3->untabGroupOnWorkspace(ws.get());
+ 		break;

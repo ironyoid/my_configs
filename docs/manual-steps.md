@@ -16,7 +16,7 @@ ssh -T git@github.com   # should greet you by username
 Then re-point chezmoi at the SSH remote (the bootstrap one-liner clones over HTTPS):
 
 ```bash
-git -C ~/.local/share/chezmoi remote set-url origin git@github.com:ironyoid/my_configs.git
+git -C ~/Projects/my_configs remote set-url origin git@github.com:ironyoid/my_configs.git
 ```
 
 ## 2. /etc/pacman.conf
@@ -109,7 +109,7 @@ The repo carries persistent Claude Code memory in `docs/memory/`. To make Claude
 
 ```bash
 mkdir -p ~/.claude/projects/-home-ironyoid
-ln -sfn ~/.local/share/chezmoi/docs/memory ~/.claude/projects/-home-ironyoid/memory
+ln -sfn ~/Projects/my_configs/docs/memory ~/.claude/projects/-home-ironyoid/memory
 ```
 
 See `docs/memory/README.md` for details.

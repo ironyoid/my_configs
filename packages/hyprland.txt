@@ -1,0 +1,15 @@
+cmake
+grim
+hypridle
+hyprland
+hyprlock
+hyprpaper
+hyprpolkitagent
+jq
+networkmanager-dmenu
+ninja
+slurp
+waybar
+wl-clipboard
+xdg-desktop-portal-hyprland
+xorg-xrdb

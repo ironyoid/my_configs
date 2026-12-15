@@ -16,7 +16,8 @@ fi
 # Read this machine's chassis/gpu from chezmoi data.
 CHASSIS=$(chezmoi data | python -c 'import json,sys; print(json.load(sys.stdin)["chassis"])')
 GPU=$(chezmoi data | python -c 'import json,sys; print(json.load(sys.stdin)["gpu"])')
-echo "Installing for chassis=$CHASSIS gpu=$GPU"
+HYPRLAND=$(chezmoi data | python -c 'import json,sys; print(json.load(sys.stdin).get("hyprland", False))')
+echo "Installing for chassis=$CHASSIS gpu=$GPU hyprland=$HYPRLAND"
 
 # Always-prune list: laptop-specific GPU/microcode that doesn't apply to most other machines.
 # This is intentionally aggressive — install the right ones via the GPU/microcode block below.
@@ -42,6 +43,12 @@ case "$GPU" in
         echo "Unknown GPU '$GPU' — install drivers manually." >&2
         ;;
 esac
+
+if [ "$HYPRLAND" = True ]; then
+    echo "Installing $(wc -l < packages/hyprland.txt) Hyprland session packages..."
+    sudo pacman -S --needed - < packages/hyprland.txt
+    echo "Hyprland: run 'chezmoi apply' again to build the hy3 plugin."
+fi
 
 echo "Installing $(wc -l < packages/aur-explicit.txt) AUR packages..."
 yay -S --needed - < packages/aur-explicit.txt

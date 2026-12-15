@@ -17,3 +17,11 @@ Sway-on-desktop is a planned future migration, deliberately out of scope for the
 **Why:** Decided 2026-05-05 to keep both machines on i3 first ("when I will be ready to shift to sway we do it"). The `wm` variable and sway-tree `.chezmoiignore` block are wired up so the future flip is a config edit, not a restructure.
 
 **How to apply:** Don't propose sway changes proactively. When the topic comes up, the design is ready — translation table: polybar→waybar, picom→sway built-in compositor, rofi-X11→rofi-wayland or fuzzel, betterlockscreen→swaylock(+effects), xss-lock→swayidle, xsetroot/feh→swaybg, xrandr→sway `output` blocks, xclip→wl-clipboard, maim→grim+slurp, dunst→mako.
+
+---
+
+Since 2026-12-15 the repo lives in `~/Projects/my_configs` on the desktop (moved from `~/.local/share/chezmoi`). chezmoi finds it through `sourceDir` in `~/.config/chezmoi/chezmoi.toml`, which the config template now writes from the clone's own location, so the bootstrap is `chezmoi init --source ~/Projects/my_configs --apply ironyoid/my_configs`.
+
+**Why:** Nikita could not find where the Hyprland work was and asked for one folder in `~/Projects` holding all configs and code, with a deploy tool. chezmoi already was that tool, so the repo was extended rather than replaced.
+
+**How to apply:** The desktop's Hyprland session (second SDDM session next to i3, gated by the `hyprland` variable) is part of this repo: config under `home/dot_config/hypr` and `home/dot_config/waybar`, the patched hy3 plugin under `hy3/` (patch + `build.sh`; `hy3/src` is a git-ignored working clone), old configs under `archive/`. `chezmoi apply` deploys the configs and runs `hy3/build.sh` when the patch or the installed Hyprland version changed. See `README.md`.

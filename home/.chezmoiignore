@@ -11,11 +11,20 @@ i3-related
 {{- /* Skip the Wayland/sway stack on i3 machines */}}
 {{ if ne .wm "sway" }}
 .config/sway
-.config/waybar
 .config/swaylock
 .config/swayidle
 .config/fuzzel
 {{ end }}
+
+{{- /* Skip the Hyprland session (config, waybar, wallpapers) where it is not enabled */}}
+{{ if not (get . "hyprland") }}
+.config/hypr
+.config/waybar
+Pictures
+{{ end }}
+
+{{- /* Built hy3 plugins belong to one machine and one Hyprland version */}}
+.config/hypr/plugins
 
 {{- /* Laptop-only files (lid handler, polybar battery scripts) */}}
 {{ if ne .chassis "laptop" }}

@@ -1,0 +1,78 @@
+/* Colors and sizes from ~/.config/polybar/config.ini */
+@define-color background     #1b1d1e;
+@define-color background-alt #373B41;
+@define-color foreground     #C5C8C6;
+@define-color primary        #e6dc44;
+@define-color alert          #8ABEB7;
+@define-color disabled       #6f6f6f;
+
+* {
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 11.5pt;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: @background;
+    color: @foreground;
+    border-radius: 6px;
+}
+
+tooltip {
+    background: @background;
+    border: 1px solid @disabled;
+}
+
+tooltip label {
+    color: @foreground;
+}
+
+/* one space of margin on each side of a module, like polybar's module-margin = 1 */
+#window,
+#language,
+#cpu,
+#network,
+#custom-vpn-int,
+#custom-vpn-ext,
+#clock {
+    padding: 0 0.6em;
+}
+
+#clock {
+    padding-right: 1.2em;
+}
+
+#custom-desktop {
+    color: @primary;
+    padding: 0 0.6em 0 0.9em;
+}
+
+#workspaces button {
+    color: @foreground;
+    background: transparent;
+    padding: 0 0.6em;
+    border-bottom: 4px solid transparent;
+}
+
+/* focused workspace: lighter background with a yellow underline */
+#workspaces button.active {
+    background: @background-alt;
+    border-bottom: 4px solid @primary;
+}
+
+#workspaces button.urgent {
+    background: @alert;
+    color: @background;
+}
+
+#workspaces button:hover {
+    background: @background-alt;
+}
+
+window#waybar.empty #window {
+    color: transparent;
+}

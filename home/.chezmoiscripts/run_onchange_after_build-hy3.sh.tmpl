@@ -1,0 +1,6 @@
+{{- if and (get . "hyprland") (lookPath "Hyprland") -}}
+#!/bin/sh
+# patch {{ include (joinPath .chezmoi.workingTree "hy3/hy3-stacked.patch") | sha256sum }}
+# {{ output "Hyprland" "--version" | splitList "\n" | first }}
+exec {{ joinPath .chezmoi.workingTree "hy3/build.sh" | quote }}
+{{- end }}

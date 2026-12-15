@@ -1,0 +1,70 @@
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 26,
+    "margin": "0 4 0 4",
+    "spacing": 0,
+
+    "modules-left": ["hyprland/workspaces", "hyprland/submap"],
+    "modules-center": ["hyprland/window"],
+    "modules-right": ["tray", "hyprland/language", "pulseaudio", "cpu", "network", "clock"],
+
+    "hyprland/workspaces": {
+        "format": "{name}",
+        "all-outputs": false,
+        "active-only": false,
+        "sort-by": "number",
+        "on-click": "activate"
+    },
+
+    "hyprland/submap": {
+        "format": " {}",
+        "tooltip": false
+    },
+
+    "hyprland/window": {
+        "format": "{title}",
+        "max-length": 70,
+        "separate-outputs": true
+    },
+
+    "tray": {
+        "icon-size": 14,
+        "spacing": 10
+    },
+
+    "hyprland/language": {
+        "format": "<span></span> {short}"
+    },
+
+    "pulseaudio": {
+        "format": "<span>{icon}</span> {volume}%",
+        "format-muted": "<span></span> mute",
+        "format-icons": { "default": ["", ""] },
+        "scroll-step": 5,
+        "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+    },
+
+    "cpu": {
+        "interval": 2,
+        "format": "<span></span> {usage:2}%"
+    },
+
+    "network": {
+        "interface": "wl*",
+        "interval": 5,
+        "format-wifi": "<span></span> {essid}",
+        "format-ethernet": "<span></span> {ifname}",
+        "format-linked": "<span></span> {ifname} <span color='#9aa3af'>disconnected</span>",
+        "format-disconnected": "<span color='#c2666b'></span> <span color='#9aa3af'>disconnected</span>",
+        "tooltip-format-wifi": "{ifname}: {ipaddr}/{cidr}  {signalStrength}%",
+        "on-click": "networkmanager_dmenu --config $HOME/.config/hypr/networkmanager-dmenu.ini"
+    },
+
+    "clock": {
+        "interval": 1,
+        "format": "<span></span> {:%H:%M:%S}",
+        "format-alt": "<span></span> {:%Y-%m-%d %H:%M:%S}",
+        "tooltip": false
+    }
+}

@@ -3,12 +3,16 @@
 {{- $gpu := promptStringOnce . "gpu" "GPU vendor (amd|nvidia|intel)" "amd" -}}
 {{- $ucode := promptStringOnce . "microcode" "CPU microcode (amd|intel|none)" "amd" -}}
 {{- $ru := promptBoolOnce . "ru_layout" "Enable RU keyboard layout" false -}}
+{{- $hyprland := promptBoolOnce . "hyprland" "Hyprland session with the hy3 plugin, next to the main window manager" false -}}
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
 [data]
     chassis    = "{{ $chassis }}"
     wm         = "{{ $wm }}"
     gpu        = "{{ $gpu }}"
     microcode  = "{{ $ucode }}"
     ru_layout  = {{ $ru }}
+    hyprland   = {{ $hyprland }}
     laptop     = {{ eq $chassis "laptop" }}
     wayland    = {{ eq $wm "sway" }}
 [data.user]

@@ -1,0 +1,20 @@
+[dmenu]
+dmenu_command = rofi -dmenu -i -theme {{ .chezmoi.homeDir }}/.config/hypr/rofi-network.rasi
+highlight = True
+compact = True
+wifi_chars = ▂▄▆█
+format = {bars}  {name:<{max_len_name}s}  {sec}
+list_saved = False
+prompt = 
+
+[dmenu_passphrase]
+obscure = True
+
+[editor]
+terminal = wezterm
+gui_if_available = True
+gui = nm-connection-editor
+
+[nmdm]
+rescan_delay = 5
+show_notifications = True

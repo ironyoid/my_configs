@@ -1,0 +1,103 @@
+configuration {
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    display-combi: "";
+    combi-display-format: "{text}";
+    drun-display-format: "{name}";
+}
+
+* {
+    font: "JetBrainsMono Nerd Font 13";
+
+    bg:      #0f1115e6;
+    surface: #181b21e6;
+    fg:      #c8ced6;
+    dim:     #6c7682;
+    line:    #2a2f38;
+    accent:  #8c9db3;
+    pick:    #8c9db340;
+
+    background-color: transparent;
+    text-color:       @fg;
+
+    margin:  0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    location: center;
+    width:    640px;
+
+    border:        1px;
+    border-color:  @line;
+    border-radius: 16px;
+
+    background-color: @bg;
+}
+
+mainbox {
+    padding:  16px;
+    spacing:  12px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    padding:       10px 14px;
+    spacing:       12px;
+    border-radius: 12px;
+
+    background-color: @surface;
+    children:         [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+}
+
+entry {
+    placeholder:       "Search";
+    placeholder-color: @dim;
+    cursor:            text;
+}
+
+listview {
+    lines:        9;
+    columns:      1;
+    fixed-height: true;
+    spacing:      4px;
+    scrollbar:    false;
+}
+
+element {
+    padding:       8px 12px;
+    spacing:       12px;
+    border-radius: 10px;
+}
+
+element normal.normal,
+element alternate.normal,
+element normal.active,
+element alternate.active,
+element normal.urgent,
+element alternate.urgent {
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+element selected.normal,
+element selected.active,
+element selected.urgent {
+    background-color: @pick;
+    text-color:       @fg;
+}
+
+element-icon {
+    size:           1.4em;
+    vertical-align: 0.5;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color:     inherit;
+}

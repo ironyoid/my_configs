@@ -1,0 +1,2 @@
+#!/bin/sh
+GDK_DPI_SCALE=1.4 exec /usr/lib/firefox/firefox "$@"

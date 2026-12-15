@@ -1,0 +1,80 @@
+@define-color bg      #0f1115;
+@define-color fg      #d3d9e0;
+@define-color dim     #9aa3af;
+@define-color faint   #6b7480;
+@define-color ink     #0f1115;
+@define-color ok      #8fb39a;
+@define-color warn    #c8a26a;
+@define-color alert   #c2666b;
+
+* {
+    font-family: "JetBrainsMono Nerd Font", "Roboto", sans-serif;
+    font-size: 11pt;
+    min-height: 0;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: alpha(@bg, 0.78);
+    border-radius: 8px 8px 0 0;
+    color: @dim;
+}
+
+tooltip {
+    background: alpha(@bg, 0.92);
+    border: 1px solid alpha(@fg, 0.12);
+    border-radius: 8px;
+}
+
+tooltip label {
+    color: @fg;
+}
+
+#workspaces button {
+    color: @faint;
+    background: transparent;
+    padding: 0 7px;
+    margin: 0;
+    border-radius: 6px;
+}
+
+#workspaces button.visible {
+    color: @dim;
+}
+
+#workspaces button.active {
+    color: @fg;
+}
+
+#workspaces button.urgent {
+    color: @alert;
+}
+
+#workspaces button:hover {
+    color: @fg;
+    background: alpha(@fg, 0.06);
+}
+
+#submap {
+    color: @ink;
+    background: @warn;
+    border-radius: 6px;
+    margin: 1px 6px;
+    padding: 0 10px;
+    font-weight: bold;
+}
+
+#window {
+    padding: 0 12px;
+}
+
+#tray,
+#language,
+#pulseaudio,
+#cpu,
+#network,
+#clock {
+    padding: 0 8px;
+}

@@ -1,0 +1,39 @@
+@import "rofi.rasi"
+
+configuration {
+    show-icons:      false;
+    hover-select:    true;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+}
+
+* {
+    ok: #8fb39a;
+}
+
+window {
+    location: south east;
+    anchor:   south east;
+    x-offset: -4px;
+    y-offset: -30px;
+    width:    460px;
+}
+
+entry {
+    placeholder: "";
+}
+
+listview {
+    lines:        14;
+    fixed-height: false;
+}
+
+element {
+    padding: 6px 12px;
+}
+
+element normal.active,
+element alternate.active,
+element selected.active {
+    text-color: @ok;
+}
