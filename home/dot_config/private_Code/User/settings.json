@@ -32,7 +32,8 @@
     ],
     "editor.formatOnSave": true,
     "settingsSync.keybindingsPerPlatform": false,
-    "clangd.path": "/home/pichugin-nikita/.config/Code/User/globalStorage/llvm-vs-code-extensions.vscode-clangd/install/20.1.8/clangd_20.1.8/bin/clangd",
+    "settingsSync.ignoredSettings": ["claudeCode.preferredLocation"],
+    "clangd.path": "/home/ironyoid/.config/Code/User/globalStorage/llvm-vs-code-extensions.vscode-clangd/install/22.1.6/clangd_22.1.6/bin/clangd",
     "[c]": {
         "editor.defaultFormatter": "xaver.clang-format"
     },
@@ -41,6 +42,7 @@
         "editor.defaultFormatter": "ms-azuretools.vscode-containers"
     },
     "github.copilot.nextEditSuggestions.enabled": true,
+    "python.languageServer": "None",
     "python.analysis.typeCheckingMode": "standard",
     "[javascript]": {
         "editor.defaultFormatter": "vscode.typescript-language-features"
@@ -57,7 +59,7 @@
         "Rtcp",
         "stms"
     ],
-    "window.zoomLevel": -0.80,
+    "window.zoomLevel": 1.5,
     "workbench.colorTheme": "BatmanDark Theme",
     "workbench.colorCustomizations": {
         "terminal.foreground": "#6f6f6f",
@@ -82,8 +84,7 @@
         "terminalCursor.background": "#000000",
         "terminalCursor.foreground": "#fcef0c"
     },
-    "gitlens.ai.model": "vscode",
-    "gitlens.ai.vscode.model": "copilot:gpt-4.1",
+    "terminal.integrated.gpuAcceleration": "off",
     "remote.SSH.serverInstallPath": {
         "orin-ubuntu": "/mnt/nvme/vscode.d",
         "orin-yocto": "/mnt/data/vscode.d"
@@ -95,7 +96,6 @@
     "editor.fontLigatures": true,
     "chat.viewSessions.orientation": "stacked",
     "files.simpleDialog.enable": true,
-    "chat.disableAIFeatures": true,
     "window.dialogStyle": "custom",
     "python.defaultInterpreterPath": "/bin/python",
     "python.analysis.extraPaths": [
@@ -106,7 +106,9 @@
     // "http.proxySupport": "override",
     // "http.noProxy": "",
     // "http.systemCertificates": true,
-    "claudeCode.preferredLocation": "sidebar",
+    "claudeCode.preferredLocation": "panel",
+    "claudeCode.lockEditorGroups": false,
     "claudeCode.hideOnboarding": true,
-    "claudeCode.initialPermissionMode": "plan"
+    "claudeCode.initialPermissionMode": "plan",
+    "claudeCode.newLook": true
 }

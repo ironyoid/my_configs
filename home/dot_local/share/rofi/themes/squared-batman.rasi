@@ -2,7 +2,7 @@
 /* Palette source: Batman.toml (mbadolato/iTerm2-Color-Schemes) */
 
 * {
-    font: "FiraCode Nerd Font Medium 12";
+    font: "FiraCode Nerd Font Medium 20";
 
     /* --- Batman palette --- */
     bg0:        #1b1d1e; /* background */
@@ -31,13 +31,13 @@ configuration {
 
 window {
     location: center;
-    width:    520;
+    width:    25%;
 
     padding:  14px;
     border:   2px;
 
     border-color:     @accent;
-    border-radius:    16px;
+    border-radius:    24px;
 
     /* 8-digit hex = #RRGGBBAA (AA = alpha) */
     background-color: #1b1d1ee6;
@@ -52,7 +52,7 @@ inputbar {
     padding: 10px 12px;
 
     border:        1px;
-    border-radius: 12px;
+    border-radius: 18px;
     border-color:  #dadbd633;
 
     background-color: #505354cc;
@@ -80,7 +80,7 @@ textbox {
     padding: 10px 12px;
 
     border:        1px;
-    border-radius: 12px;
+    border-radius: 18px;
     border-color:  #dadbd633;
 
     background-color: #50535466;
@@ -89,7 +89,7 @@ textbox {
 
 listview {
     padding: 6px 0;
-    lines:   9;
+    lines:   14;
     columns: 1;
 
     fixed-height: false;
@@ -102,7 +102,7 @@ scrollbar {
     handle-width: 6px;
     padding: 0;
 
-    border-radius: 8px;
+    border-radius: 12px;
     background-color: #50535455;
     handle-color:     #dadbd666;
 }
@@ -112,7 +112,7 @@ element {
     padding: 10px 12px;
     spacing: 10px;
 
-    border-radius: 12px;
+    border-radius: 18px;
 }
 
 element normal normal {

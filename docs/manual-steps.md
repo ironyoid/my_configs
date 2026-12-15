@@ -87,7 +87,7 @@ betterlockscreen -u ~/Pictures/lockscreen.jpg
 
 ## 7. SDDM theme (optional)
 
-The laptop uses the `where-is-my-sddm` theme. If you want it on the desktop:
+The laptop uses the `where-is-my-sddm` theme. The theme's QML imports `Qt5Compat.GraphicalEffects`, which lives in `qt6-5compat` (already in `pacman-explicit.txt`). If you want it on the desktop:
 
 ```bash
 # Clone the theme repo into /usr/share/sddm/themes/, then:

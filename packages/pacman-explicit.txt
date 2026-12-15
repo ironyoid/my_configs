@@ -69,10 +69,7 @@ python-matplotlib
 python-pip
 python-yaml
 qalculate-gtk
-qt5-declarative
-qt5-graphicaleffects
-qt5-quickcontrols
-qt5-quickcontrols2
+qt6-5compat
 rofi
 rpcsvc-proto
 rsync
@@ -111,6 +108,7 @@ xf86-video-nouveau
 xorg-xinit
 xorg-xrandr
 xorg-xsetroot
+xprintidle
 xsettingsd
 xss-lock
 xterm

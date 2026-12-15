@@ -8,6 +8,7 @@ local config = wezterm.config_builder()
 
 -- For example, changing the color scheme:
 config.color_scheme = 'Batman'
+config.font_size = 14.4
 config.window_background_opacity = 1.0
 --config.window_background_image = '/home/nikitapichugin/wezterm_back.jpeg'
 config.window_background_image_hsb = {

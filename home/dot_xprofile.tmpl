@@ -1,0 +1,25 @@
+export XDG_CURRENT_DESKTOP=i3
+export QT_QPA_PLATFORMTHEME=xdgdesktopportal
+
+# HiDPI scaling. Bump GDK_DPI_SCALE / Xft.dpi together to change.
+{{- if .laptop }}
+# Laptop dense HiDPI panel — 1.5x.
+export GDK_SCALE=1
+export GDK_DPI_SCALE=1.5
+export XCURSOR_SIZE=36
+{{- else }}
+# Desktop 31" 4K monitors — 1.25x.
+export GDK_SCALE=1
+export GDK_DPI_SCALE=1.25
+export XCURSOR_SIZE=30
+{{- end }}
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+
+# Load Xft.dpi, Xcursor.size, etc.
+[ -f ~/.Xresources ] && xrdb -merge ~/.Xresources
+
+# Tell xdg-desktop-portal-gtk that we want dark mode (Firefox, GNOME apps follow this)
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null
+    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null
+fi

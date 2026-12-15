@@ -112,8 +112,15 @@ alias pm="passepartui"
 alias sshf='ssh-keygen -f ~/.ssh/known_hosts -R'
 
 
-setxkbmap -layout us,ru
-setxkbmap -option 'grp:win_space_toggle'
+# Keyboard layout (us,ru + win+space toggle) is now set system-wide via
+# /etc/X11/xorg.conf.d/00-keyboard.conf (managed by `localectl set-x11-keymap`),
+# so Xorg re-applies it on every keyboard detection — login, hotplug, and on
+# resume from suspend/hibernate when the USB keyboard re-enumerates. These
+# per-shell calls are no longer needed (and could flip the active group to 'us'
+# every time a new terminal opened). The `setlay` alias above stays as a manual
+# override just in case.
+# setxkbmap -layout us,ru
+# setxkbmap -option 'grp:win_space_toggle'
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
@@ -121,3 +128,13 @@ export NVM_DIR="$HOME/.nvm"
 
 PATH=$PATH:/home/pichugin-nikita/.cargo/bin
 export PATH="/usr/local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+
+alias win11='~/claude-playground/win-wm/run-win11.sh'
+alias fusion360='~/.fusion-proton/bin/fusion360.sh'
+
+alias use_wg='sudo /opt/logibot-operator/current/sbin/logibot-operatorctl select --policy /etc/logibot-operator/policy.json --transport awg && sudo /opt/logibot-operator/current/sbin/logibot-operatorctl health --policy /etc/logibot-operator/policy.json'
+alias use_vless='sudo /opt/logibot-operator/current/sbin/logibot-operatorctl select --policy /etc/logibot-operator/policy.json --transport vless && sudo /opt/logibot-operator/current/sbin/logibot-operatorctl health --policy /etc/logibot-operator/policy.json'
+alias conn_status='sudo /opt/logibot-operator/current/sbin/logibot-operatorctl health --policy /etc/logibot-operator/policy.json'
+alias vpn_off='sudo systemctl stop logibot-operator-route logibot-operator-xray logibot-operator-awg'
+alias vpn_on='sudo systemctl start logibot-operator-awg && sudo /opt/logibot-operator/current/sbin/logibot-operatorctl select --policy /etc/logibot-operator/policy.json --transport vless && sudo systemctl restart logibot-operator-route && sudo /opt/logibot-operator/current/sbin/logibot-operatorctl health --policy /etc/logibot-operator/policy.json'

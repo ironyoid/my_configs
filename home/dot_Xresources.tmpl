@@ -1,0 +1,10 @@
+! 4K HiDPI scaling. 96 = native, 120 = 1.25x, 144 = 1.5x, 192 = 2x.
+{{- if .laptop }}
+! Laptop's dense HiDPI panel — 1.5x.
+Xft.dpi: 144
+Xcursor.size: 36
+{{- else }}
+! Desktop 31in 4K monitors are ~140 DPI native; 1.25x is comfortable.
+Xft.dpi: 120
+Xcursor.size: 30
+{{- end }}

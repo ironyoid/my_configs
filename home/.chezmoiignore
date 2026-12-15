@@ -25,3 +25,8 @@ i3-related/lid/lid-handler.sh
 .config/polybar/battery_status.sh
 .config/polybar/battery_watch.sh
 {{ end }}
+
+{{- /* Desktop-only files (idle suspend loop started from the i3 config) */}}
+{{ if eq .chassis "laptop" }}
+.config/i3/idle-suspend.sh
+{{ end }}
